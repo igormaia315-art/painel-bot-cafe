@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel · Ofertas de Café</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: painel de trabalho, direto e calmo. IDEA: a lousa de uma cafeteria.
+   PICTURE: botões grandes de ação + números do dia. COLOUR: torra escura, crema, vermelho cereja.
+   TYPE: Outfit nos títulos, Inter no texto. LAYOUT: coluna única no celular, duas colunas no PC. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6efe6,#17110d);--card:light-dark(#fffaf4,#221912);--ink:light-dark(#2b1a12,#f3e6d6);
+ --muted:light-dark(#7a6253,#b9a594);--line:light-dark(#e7d8c7,#3a2a20);--roast:#3b2417;--crema:#f3e2c7;
+ --cherry:#c8372d;--ok:#2f8f5b;--warn:#c98a12}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4vw,36px)}h2{font-size:20px;margin-bottom:14px}
+header{background:var(--roast);color:var(--crema);padding:22px max(5vw,16px)}
+.top{max-width:1180px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:#ffffff1a;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}.dot.on{background:#53d18c}.dot.off{background:var(--warn)}
+main{max-width:1180px;margin:auto;padding:22px max(5vw,16px) 60px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.wide{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.acts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+button,.btn{font:600 15px Inter,sans-serif;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--cherry);outline-offset:2px}
+.big{min-height:78px;flex-direction:column;text-align:center}.big small{font-weight:400;color:var(--muted);font-size:13px}
+.primary{background:var(--cherry);border-color:var(--cherry);color:#fff}.primary small{color:#ffe3df}
+.ghost{background:transparent;color:inherit;border-color:#ffffff40}
+button:disabled{opacity:.55;cursor:wait}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,textarea{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:190px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.grid2{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi{background:var(--bg);border-radius:14px;padding:14px}.kpi b{display:block;font:700 clamp(26px,5vw,38px) Outfit,sans-serif}.kpi span{color:var(--muted);font-size:14px}
+.bars{margin-top:16px;display:grid;gap:8px}.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--cherry)}.bar em{font-style:normal;text-align:right}
+.days{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:18px;border-bottom:1px solid var(--line)}
+.days div{flex:1;background:var(--roast);border-radius:5px 5px 0 0;min-height:2px;position:relative}
+:root[data-theme=dark] .days div{background:var(--crema)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .days div{background:var(--crema)}}
+.dlab{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}td.n{text-align:right;white-space:nowrap}
+.runs li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;list-style:none}
+.runs{margin:0;padding:0}.runs .when{color:var(--muted);margin-left:auto;white-space:nowrap}
+.st{font-size:13px;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--bg)}
+.st.ok{background:#2f8f5b22;color:var(--ok)}.st.bad{background:#c8372d22;color:var(--cherry)}.st.run{background:#c98a1222;color:var(--warn)}
+.muted{color:var(--muted);font-size:14px}.hide{display:none!important}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--roast);color:var(--crema);padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px #0005;max-width:92vw;z-index:9}
+a{color:var(--cherry)}
+@media(max-width:600px){.kpis{grid-template-columns:1fr 1fr 1fr}.kpi{padding:10px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td.n{text-align:left}.runs .muted{display:none}}
+@media(prefers-reduced-motion:no-preference){.days div{transition:height .5s}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div><h1>Ofertas de Café</h1><div class="muted" style="color:#e9d6bd">Painel de controle do robô</div></div>
+  <div class="row" style="margin:0">
+    <span class="pill"><span class="dot" id="dot"></span><span id="status">Conectando…</span></span>
+    <a class="btn ghost" id="canalBtn" href="#" target="_blank" rel="noopener">Abrir canal</a>
+  </div>
+</div></header>
+
+<main>
+  <section class="card wide hide" id="setup">
+    <h2>Conectar o painel ao robô</h2>
+    <p class="muted">Cole a chave do painel (começa com <code>github_pat_</code>). Ela fica salva só neste navegador. Faça isso uma vez em cada aparelho.</p>
+    <label for="tok">Chave do painel</label><input id="tok" type="password" autocomplete="off" placeholder="github_pat_...">
+    <label for="canalIn">@ do seu canal no Telegram</label><input id="canalIn" placeholder="@ofertasdecafe">
+    <div class="row"><button class="primary" id="salvarTok">Conectar</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Ações</h2>
+    <div class="acts">
+      <button class="big primary" data-wf="ofertas.yml" data-modo="postar">Postar ofertas agora<small>busca e posta no canal</small></button>
+      <button class="big" data-wf="ofertas.yml" data-modo="simular">Simular<small>mostra sem postar</small></button>
+      <button class="big" data-wf="cacador-ml.yml">Caçar no Mercado Livre<small>sugestões no seu privado</small></button>
+      <button class="big" data-wf="links.yml">Ler mensagens do Telegram<small>posta links que você mandou</small></button>
+      <button class="big" data-wf="ofertas.yml" data-modo="teste">Mensagem de teste<small>um "oi" no canal</small></button>
+    </div>
+    <p class="muted">O GitHub leva de 20 segundos a 2 minutos para começar. Acompanhe em "Execuções".</p>
+  </section>
+
+  <section class="card">
+    <h2>Postar uma oferta</h2>
+    <form id="formOferta">
+      <label for="fLink">Link de afiliado</label><input id="fLink" type="url" required placeholder="https://meli.la/... ou https://amzn.to/...">
+      <label for="fPreco">Preço</label><input id="fPreco" placeholder="de 129,90 por 89,90 (no ML pode deixar vazio)">
+      <label for="fCom">Frase (opcional)</label><input id="fCom" maxlength="200" placeholder="Menor preço do ano! · 220V">
+      <div class="row"><button class="primary" type="submit">Postar no canal</button></div>
+    </form>
+    <p class="muted">Na Amazon a arte sai sem foto por aqui. Para a arte completa, mande a foto com o link pelo Telegram.</p>
+  </section>
+
+  <section class="card">
+    <h2>Números</h2>
+    <div class="kpis">
+      <div class="kpi"><b id="k1">–</b><span>hoje</span></div>
+      <div class="kpi"><b id="k7">–</b><span>7 dias</span></div>
+      <div class="kpi"><b id="k30">–</b><span>30 dias</span></div>
+    </div>
+    <div class="bars" id="lojas"></div>
+    <div class="days" id="dias" aria-label="Posts por dia nos últimos 14 dias"></div>
+    <div class="dlab"><span id="d0"></span><span>posts por dia, últimos 14 dias</span><span>hoje</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Execuções</h2>
+    <ul class="runs" id="runs"><li class="muted">Carregando…</li></ul>
+  </section>
+
+  <section class="card wide">
+    <h2>Últimos posts</h2>
+    <table class="stack"><thead><tr><th>Quando</th><th>Produto</th><th>Loja</th><th>Preço</th><th>Origem</th></tr></thead>
+    <tbody id="posts"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>Configurações da busca automática</h2>
+    <label for="cPal">Palavras pesquisadas (uma por linha)</label><textarea id="cPal"></textarea>
+    <div class="grid2">
+      <div><label for="cDesc">Desconto mínimo (%)</label><input id="cDesc" type="number" min="0" max="90"></div>
+      <div><label for="cNota">Nota mínima (0 a 5)</label><input id="cNota" type="number" min="0" max="5" step="0.1"></div>
+      <div><label for="cVend">Vendas mínimas</label><input id="cVend" type="number" min="0"></div>
+      <div><label for="cQtd">Ofertas por rodada</label><input id="cQtd" type="number" min="1" max="10"></div>
+      <div><label for="cMl">Desconto mínimo no ML (%)</label><input id="cMl" type="number" min="0" max="90"></div>
+      <div><label for="cMlQ">Sugestões do ML por rodada</label><input id="cMlQ" type="number" min="1" max="10"></div>
+    </div>
+    <div class="row"><button class="primary" id="salvarCfg">Salvar configurações</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Robô</h2>
+    <p class="muted">Horários automáticos (Brasília): ofertas às 8h, 10h, 12h, 14h, 16h, 18h e 20h; caçador do ML às 9h, 13h e 18h; mensagens do Telegram a cada 30 min, das 7h às 23h.</p>
+    <div class="row">
+      <button id="pausar">Pausar robô</button>
+      <button id="retomar" class="primary">Ligar robô</button>
+    </div>
+    <div class="row">
+      <a class="btn" href="https://github.com/igormaia315-art/bot-cafe/actions" target="_blank" rel="noopener">Ver tudo no GitHub</a>
+      <button id="trocarTok">Trocar chave</button>
+    </div>
+  </section>
+</main>
+<div id="toast" class="hide" role="status"></div>
+
+<script>
+{
+const REPO = "igormaia315-art/bot-cafe", API = "https://api.github.com/repos/" + REPO;
+const WF = {"ofertas.yml": "Ofertas automáticas", "links.yml": "Links / painel", "cacador-ml.yml": "Caçador ML"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = { get: k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let token = store.get("painel_token"), cfgSha = null, cfgText = "";
+
+function toast(msg, ms = 4000) { const t = $("toast"); t.textContent = msg; t.classList.remove("hide"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.add("hide"), ms); }
+async function gh(path, opts = {}) {
+  const r = await fetch(API + path, { ...opts, headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token, ...(opts.body ? {"Content-Type": "application/json"} : {}) } });
+  if (r.status === 401) { showSetup("A chave não funcionou (expirou ou foi digitada errada). Cole de novo."); throw new Error("401"); }
+  if (!r.ok && r.status !== 204) { const t = await r.text(); throw new Error(r.status + " " + t.slice(0, 160)); }
+  return r.status === 204 ? null : r.json();
+}
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
+const b64enc = s => { const b = new TextEncoder().encode(s); let x = ""; b.forEach(c => x += String.fromCharCode(c)); return btoa(x); };
+async function arquivo(p) { const j = await gh("/contents/" + p + "?ref=main&t=" + Date.now()); return { text: b64dec(j.content), sha: j.sha }; }
+const brl = v => v == null ? "" : "R$ " + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const quando = iso => { const d = new Date(iso), s = (Date.now() - d) / 1000;
+  if (s < 3600) return Math.max(1, Math.round(s / 60)) + " min atrás";
+  if (s < 86400) return Math.round(s / 3600) + " h atrás";
+  return d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"}) + " " + d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}); };
+
+function showSetup(msg) { $("setup").classList.remove("hide"); if (msg) toast(msg, 6000); $("tok").focus(); }
+function canal() { const c = store.get("painel_canal").replace(/^@/, "").replace(/^https?:\/\/t\.me\//, ""); $("canalBtn").href = c ? "https://t.me/" + encodeURIComponent(c) : "#"; $("canalBtn").classList.toggle("hide", !c); $("canalIn").value = c ? "@" + c : ""; }
+
+async function disparar(wf, inputs, btn) {
+  if (btn) btn.disabled = true;
+  try { await gh(`/actions/workflows/${wf}/dispatches`, {method: "POST", body: JSON.stringify({ref: "main", inputs})});
+    toast("Pedido enviado! O robô começa em instantes."); setTimeout(carregarRuns, 6000); setTimeout(carregarRuns, 20000);
+  } catch (e) { if (e.message !== "401") toast("Não deu: " + e.message, 7000); }
+  finally { if (btn) setTimeout(() => btn.disabled = false, 4000); }
+}
+
+async function carregarRuns() {
+  try {
+    const j = await gh("/actions/runs?per_page=12");
+    const rodando = j.workflow_runs.some(r => r.status !== "completed");
+    $("runs").innerHTML = j.workflow_runs.map(r => {
+      const nome = WF[r.path?.split("/").pop()] || r.name;
+      const st = r.status !== "completed" ? ["run", "rodando…"] : r.conclusion === "success" ? ["ok", "ok"] : ["bad", "falhou"];
+      const como = r.event === "schedule" ? "automático" : "manual";
+      return `<li><span class="st ${st[0]}">${st[1]}</span><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(nome)}</a><span class="muted">${como}</span><span class="when">${esc(quando(r.created_at))}</span></li>`;
+    }).join("") || '<li class="muted">Nenhuma execução ainda.</li>';
+    clearTimeout(carregarRuns._t); carregarRuns._t = setTimeout(carregarRuns, rodando ? 10000 : 60000);
+    if (!rodando && carregarRuns._estava) carregarPosts();
+    carregarRuns._estava = rodando;
+  } catch (e) { if (e.message !== "401") $("runs").innerHTML = `<li class="muted">Não consegui ler: ${esc(e.message)}</li>`; }
+}
+
+async function carregarPosts() {
+  let itens = [];
+  try { itens = JSON.parse((await arquivo("dados/historico.json")).text || "[]"); } catch (e) { if (e.message === "401") return; }
+  itens.sort((a, b) => b.data.localeCompare(a.data));
+  const agora = Date.now(), hojeIni = new Date(); hojeIni.setHours(0, 0, 0, 0);
+  const desde = dias => itens.filter(i => agora - new Date(i.data) < dias * 864e5).length;
+  $("k1").textContent = itens.filter(i => new Date(i.data) >= hojeIni).length; $("k7").textContent = desde(7); $("k30").textContent = desde(30);
+  const lojas = {}; itens.filter(i => agora - new Date(i.data) < 30 * 864e5).forEach(i => lojas[i.loja] = (lojas[i.loja] || 0) + 1);
+  const max = Math.max(1, ...Object.values(lojas));
+  $("lojas").innerHTML = Object.entries(lojas).sort((a, b) => b[1] - a[1]).map(([l, n]) =>
+    `<div class="bar"><span>${esc(l)}</span><i style="width:${(n / max * 100).toFixed(1)}%"></i><em>${n}</em></div>`).join("") || '<p class="muted">Ainda sem posts nos últimos 30 dias.</p>';
+  const dias = []; for (let d = 13; d >= 0; d--) { const ini = new Date(hojeIni); ini.setDate(ini.getDate() - d); const fim = new Date(ini); fim.setDate(fim.getDate() + 1);
+    dias.push({ ini, n: itens.filter(i => { const t = new Date(i.data); return t >= ini && t < fim; }).length }); }
+  const md = Math.max(1, ...dias.map(d => d.n));
+  $("dias").innerHTML = dias.map(d => `<div style="height:${(d.n / md * 100).toFixed(0)}%" title="${d.ini.toLocaleDateString("pt-BR")}: ${d.n} posts"></div>`).join("");
+  $("d0").textContent = dias[0].ini.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"});
+  const origem = {automatico: "automático", telegram: "Telegram", painel: "painel"};
+  $("posts").innerHTML = itens.slice(0, 25).map(i => {
+    const link = /^https:\/\//.test(i.link) ? `<a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.nome || i.link)}</a>` : esc(i.nome);
+    return `<tr><td>${esc(quando(i.data))}</td><td>${link}</td><td>${esc(i.loja)}</td><td class="n">${esc(brl(i.preco))}</td><td>${esc(origem[i.origem] || i.origem)}</td></tr>`;
+  }).join("") || '<tr><td colspan="5" class="muted">Nenhum post registrado ainda. Os próximos aparecem aqui.</td></tr>';
+}
+
+const pega = (re) => { const m = cfgText.match(re); return m ? m[2].trim() : ""; };
+async function carregarCfg() {
+  try { const a = await arquivo("config.yaml"); cfgText = a.text; cfgSha = a.sha; } catch (e) { return; }
+  const bloco = cfgText.match(/^palavras_chave:\n((?:[ \t]+-.*\n?)+)/m);
+  $("cPal").value = bloco ? bloco[1].split("\n").map(l => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean).join("\n") : "";
+  $("cDesc").value = pega(/^(desconto_minimo:)([^#\n]*)/m); $("cNota").value = pega(/^(nota_minima:)([^#\n]*)/m);
+  $("cVend").value = pega(/^(vendas_minimas:)([^#\n]*)/m); $("cQtd").value = pega(/^(ofertas_por_rodada:)([^#\n]*)/m);
+  $("cMl").value = pega(/^(  desconto_minimo:)([^#\n]*)/m); $("cMlQ").value = pega(/^(  sugestoes_por_rodada:)([^#\n]*)/m);
+}
+async function salvarCfg(btn) {
+  const pal = $("cPal").value.split("\n").map(s => s.trim().replace(/["#:]/g, "")).filter(Boolean);
+  if (!pal.length) return toast("Coloque pelo menos uma palavra.");
+  let t = cfgText;
+  t = t.replace(/^palavras_chave:\n((?:[ \t]+-.*\n?)+)/m, "palavras_chave:\n" + pal.map(p => "  - " + p).join("\n") + "\n");
+  const num = (re, v) => { if (v !== "" && !isNaN(v)) t = t.replace(re, (m, a, b) => a + " " + Number(v) + (b.match(/\s+$/) ? b.match(/\s+$/)[0] : "")); };
+  num(/^(desconto_minimo:)([^#\n]*)/m, $("cDesc").value); num(/^(nota_minima:)([^#\n]*)/m, $("cNota").value);
+  num(/^(vendas_minimas:)([^#\n]*)/m, $("cVend").value); num(/^(ofertas_por_rodada:)([^#\n]*)/m, $("cQtd").value);
+  num(/^(  desconto_minimo:)([^#\n]*)/m, $("cMl").value); num(/^(  sugestoes_por_rodada:)([^#\n]*)/m, $("cMlQ").value);
+  if (t === cfgText) return toast("Nada mudou.");
+  btn.disabled = true;
+  try { await gh("/contents/config.yaml", {method: "PUT", body: JSON.stringify({message: "Configurações alteradas pelo painel", content: b64enc(t), sha: cfgSha, branch: "main"})});
+    toast("Configurações salvas! Valem a partir da próxima rodada."); await carregarCfg();
+  } catch (e) { if (e.message !== "401") toast(e.message.startsWith("409") ? "O arquivo mudou enquanto você editava. Recarregue a página." : "Não salvou: " + e.message, 7000); }
+  finally { btn.disabled = false; }
+}
+
+async function carregarEstado() {
+  try { const j = await gh("/actions/workflows");
+    const ativos = j.workflows.filter(w => w.state === "active").length;
+    const on = ativos === j.workflows.length;
+    $("dot").className = "dot " + (on ? "on" : "off");
+    $("status").textContent = on ? "Robô ligado" : ativos ? "Robô parcialmente pausado" : "Robô pausado";
+    carregarEstado.ids = j.workflows.map(w => w.id);
+    $("pausar").classList.toggle("hide", !ativos); $("retomar").classList.toggle("hide", on);
+  } catch (e) { $("status").textContent = "Sem conexão"; }
+}
+async function alternar(ligar, btn) {
+  btn.disabled = true;
+  try { for (const id of carregarEstado.ids || []) await gh(`/actions/workflows/${id}/${ligar ? "enable" : "disable"}`, {method: "PUT"});
+    toast(ligar ? "Robô ligado. Volta a rodar nos horários." : "Robô pausado. Nada roda sozinho até você ligar de novo."); await carregarEstado();
+  } catch (e) { if (e.message !== "401") toast("Não deu: " + e.message, 7000); }
+  finally { btn.disabled = false; }
+}
+
+document.querySelectorAll("[data-wf]").forEach(b => b.addEventListener("click", () =>
+  disparar(b.dataset.wf, b.dataset.modo ? {modo: b.dataset.modo} : {}, b)));
+$("formOferta").addEventListener("submit", e => { e.preventDefault();
+  const link = $("fLink").value.trim(); if (!/^https?:\/\//.test(link)) return toast("Cole um link que comece com https://");
+  disparar("links.yml", {link, preco: $("fPreco").value.trim(), comentario: $("fCom").value.trim()}, e.submitter);
+  e.target.reset(); });
+$("salvarCfg").addEventListener("click", e => salvarCfg(e.currentTarget));
+$("pausar").addEventListener("click", e => alternar(false, e.currentTarget));
+$("retomar").addEventListener("click", e => alternar(true, e.currentTarget));
+$("trocarTok").addEventListener("click", () => showSetup());
+$("salvarTok").addEventListener("click", () => {
+  const t = $("tok").value.trim(); if (t) { token = t; store.set("painel_token", t); }
+  store.set("painel_canal", $("canalIn").value.trim()); canal(); $("tok").value = "";
+  $("setup").classList.add("hide"); iniciar(); });
+
+function iniciar() { if (!token) return showSetup(); carregarEstado(); carregarRuns(); carregarPosts(); carregarCfg(); }
+canal(); iniciar();
+}
+</script>
+</body>
+</html>
