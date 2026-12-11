@@ -54,7 +54,12 @@ th{color:var(--muted);font-weight:600}td.n{text-align:right;white-space:nowrap}
 .runs{margin:0;padding:0}.runs .when{color:var(--muted);margin-left:auto;white-space:nowrap}
 .st{font-size:13px;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--bg)}
 .st.ok{background:#2f8f5b22;color:var(--ok)}.st.bad{background:#c8372d22;color:var(--cherry)}.st.run{background:#c98a1222;color:var(--warn)}
-.muted{color:var(--muted);font-size:14px}.hide{display:none!important}
+.muted{color:var(--muted);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 4px 4px 14px;font-size:15px}
+.chip button{min-height:34px;width:34px;padding:0;border:0;border-radius:50%;background:transparent;font-size:20px;line-height:1;color:var(--muted)}
+.chip button:hover{background:var(--cherry);color:#fff}
+.addrow{display:flex;gap:8px}.addrow input{flex:1}.hide{display:none!important}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--roast);color:var(--crema);padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px #0005;max-width:92vw;z-index:9}
 a{color:var(--cherry)}
 @media(max-width:600px){.kpis{grid-template-columns:1fr 1fr 1fr}.kpi{padding:10px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td.n{text-align:left}.runs .muted{display:none}}
@@ -125,9 +130,20 @@ a{color:var(--cherry)}
     <tbody id="posts"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table>
   </section>
 
+  <section class="card wide" id="palavras">
+    <h2>Palavras-chave da busca</h2>
+    <p class="muted">O robô pesquisa cada palavra abaixo na Shopee, na Amazon e no Mercado Livre. Adicione ou remova à vontade: salva sozinho e vale a partir da próxima rodada.</p>
+    <form class="addrow" id="formPal">
+      <label for="novaPal" class="hide">Nova palavra-chave</label>
+      <input id="novaPal" maxlength="60" placeholder="ex.: moedor de cafe manual" autocomplete="off">
+      <button class="primary" type="submit">Adicionar</button>
+    </form>
+    <div class="chips" id="chips"><span class="muted">Carregando…</span></div>
+    <p class="muted" id="palStatus"></p>
+  </section>
+
   <section class="card">
     <h2>Configurações da busca automática</h2>
-    <label for="cPal">Palavras pesquisadas (uma por linha)</label><textarea id="cPal"></textarea>
     <div class="grid2">
       <div><label for="cDesc">Desconto mínimo (%)</label><input id="cDesc" type="number" min="0" max="90"></div>
       <div><label for="cNota">Nota mínima (0 a 5)</label><input id="cNota" type="number" min="0" max="5" step="0.1"></div>
@@ -234,13 +250,36 @@ const pega = (re) => { const m = cfgText.match(re); return m ? m[2].trim() : "";
 async function carregarCfg() {
   try { const a = await arquivo("config.yaml"); cfgText = a.text; cfgSha = a.sha; } catch (e) { return; }
   const bloco = cfgText.match(/^palavras_chave:\n((?:[ \t]+-.*\n?)+)/m);
-  $("cPal").value = bloco ? bloco[1].split("\n").map(l => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean).join("\n") : "";
+  palavras = bloco ? bloco[1].split("\n").map(l => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean) : [];
+  desenharChips();
   $("cDesc").value = pega(/^(desconto_minimo:)([^#\n]*)/m); $("cNota").value = pega(/^(nota_minima:)([^#\n]*)/m);
   $("cVend").value = pega(/^(vendas_minimas:)([^#\n]*)/m); $("cQtd").value = pega(/^(ofertas_por_rodada:)([^#\n]*)/m);
   $("cMl").value = pega(/^(  desconto_minimo:)([^#\n]*)/m); $("cMlQ").value = pega(/^(  sugestoes_por_rodada:)([^#\n]*)/m);
 }
-async function salvarCfg(btn) {
-  const pal = $("cPal").value.split("\n").map(s => s.trim().replace(/["#:]/g, "")).filter(Boolean);
+let palavras = [], palTimer = null;
+const limpaPal = s => s.trim().toLowerCase().replace(/["#:\[\]{}]/g, "").replace(/\s+/g, " ");
+function desenharChips() {
+  $("chips").innerHTML = palavras.map((p, i) =>
+    `<span class="chip">${esc(p)}<button type="button" data-i="${i}" aria-label="Remover ${esc(p)}">×</button></span>`).join("")
+    || '<span class="muted">Nenhuma palavra. Adicione pelo menos uma.</span>';
+  $("palStatus").textContent = palavras.length + (palavras.length === 1 ? " palavra" : " palavras");
+}
+function agendarSalvarPal() {
+  $("palStatus").textContent = "Salvando…"; clearTimeout(palTimer);
+  palTimer = setTimeout(() => salvarCfg($("salvarCfg"), true), 1200);
+}
+$("formPal").addEventListener("submit", e => { e.preventDefault();
+  const novas = $("novaPal").value.split(/[,;\n]/).map(limpaPal).filter(Boolean);
+  let add = 0; novas.forEach(n => { if (!palavras.includes(n)) { palavras.push(n); add++; } });
+  $("novaPal").value = ""; desenharChips();
+  if (add) agendarSalvarPal(); else if (novas.length) toast("Essa palavra já está na lista.");
+});
+$("chips").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (!b) return;
+  if (palavras.length === 1) return toast("Deixe pelo menos uma palavra.");
+  palavras.splice(Number(b.dataset.i), 1); desenharChips(); agendarSalvarPal(); });
+
+async function salvarCfg(btn, soPalavras) {
+  const pal = palavras.slice();
   if (!pal.length) return toast("Coloque pelo menos uma palavra.");
   let t = cfgText;
   t = t.replace(/^palavras_chave:\n((?:[ \t]+-.*\n?)+)/m, "palavras_chave:\n" + pal.map(p => "  - " + p).join("\n") + "\n");
@@ -248,11 +287,11 @@ async function salvarCfg(btn) {
   num(/^(desconto_minimo:)([^#\n]*)/m, $("cDesc").value); num(/^(nota_minima:)([^#\n]*)/m, $("cNota").value);
   num(/^(vendas_minimas:)([^#\n]*)/m, $("cVend").value); num(/^(ofertas_por_rodada:)([^#\n]*)/m, $("cQtd").value);
   num(/^(  desconto_minimo:)([^#\n]*)/m, $("cMl").value); num(/^(  sugestoes_por_rodada:)([^#\n]*)/m, $("cMlQ").value);
-  if (t === cfgText) return toast("Nada mudou.");
+  if (t === cfgText) { desenharChips(); return soPalavras ? null : toast("Nada mudou."); }
   btn.disabled = true;
   try { await gh("/contents/config.yaml", {method: "PUT", body: JSON.stringify({message: "Configurações alteradas pelo painel", content: b64enc(t), sha: cfgSha, branch: "main"})});
-    toast("Configurações salvas! Valem a partir da próxima rodada."); await carregarCfg();
-  } catch (e) { if (e.message !== "401") toast(e.message.startsWith("409") ? "O arquivo mudou enquanto você editava. Recarregue a página." : "Não salvou: " + e.message, 7000); }
+    toast(soPalavras ? "Palavras-chave salvas!" : "Configurações salvas! Valem a partir da próxima rodada."); await carregarCfg();
+  } catch (e) { $("palStatus").textContent = "Não salvou. Tente de novo."; if (e.message !== "401") toast(e.message.startsWith("409") ? "O arquivo mudou enquanto você editava. Recarregue a página." : "Não salvou: " + e.message, 7000); }
   finally { btn.disabled = false; }
 }
 
