@@ -35,7 +35,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .ghost{background:transparent;color:inherit;border-color:#ffffff40}
 button:disabled{opacity:.55;cursor:wait}
 label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
-input,textarea{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input,textarea,select{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 textarea{min-height:190px;resize:vertical}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .grid2{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
@@ -153,19 +153,27 @@ a{color:var(--cherry)}
   <section class="card">
     <h2>Configurações da busca automática</h2>
     <div class="grid2">
+      <div><label for="cInt">Buscar e postar a cada</label>
+        <select id="cInt"><option value="30">30 minutos</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div>
+      <div><label for="cIni">Começar às (hora)</label><input id="cIni" type="number" min="0" max="23"></div>
+      <div><label for="cFim">Última busca às (hora)</label><input id="cFim" type="number" min="0" max="23"></div>
+    </div>
+    <div class="grid2">
       <div><label for="cDesc">Desconto mínimo (%)</label><input id="cDesc" type="number" min="0" max="90"></div>
       <div><label for="cNota">Nota mínima (0 a 5)</label><input id="cNota" type="number" min="0" max="5" step="0.1"></div>
       <div><label for="cVend">Vendas mínimas</label><input id="cVend" type="number" min="0"></div>
       <div><label for="cQtd">Ofertas por rodada</label><input id="cQtd" type="number" min="1" max="10"></div>
       <div><label for="cMl">Desconto mínimo no ML (%)</label><input id="cMl" type="number" min="0" max="90"></div>
       <div><label for="cMlQ">Sugestões do ML por rodada</label><input id="cMlQ" type="number" min="1" max="10"></div>
+      <div><label for="cMlH">Caçador do ML a cada (horas)</label><input id="cMlH" type="number" min="1" max="12"></div>
     </div>
     <div class="row"><button class="primary" id="salvarCfg">Salvar configurações</button></div>
   </section>
 
   <section class="card">
     <h2>Robô</h2>
-    <p class="muted">Horários automáticos (Brasília): ofertas às 8h, 10h, 12h, 14h, 16h, 18h e 20h; caçador do ML às 9h, 13h e 18h; mensagens do Telegram a cada 30 min, das 7h às 23h.</p>
+    <p class="muted">O robô acorda a cada 30 minutos, das 7h às 23h: lê suas mensagens do Telegram, atualiza os inscritos e, quando chega a hora (definida em "Configurações"), busca e posta ofertas.</p>
+    <p class="muted" id="agendaInfo"></p>
     <div class="row">
       <button id="pausar">Pausar robô</button>
       <button id="retomar" class="primary">Ligar robô</button>
@@ -181,7 +189,7 @@ a{color:var(--cherry)}
 <script>
 {
 const REPO = "igormaia315-art/bot-cafe", API = "https://api.github.com/repos/" + REPO;
-const WF = {"ofertas.yml": "Ofertas automáticas", "links.yml": "Links / painel", "cacador-ml.yml": "Caçador ML"};
+const WF = {"robo.yml": "Rodada do robô", "ofertas.yml": "Ofertas (botão)", "links.yml": "Links / painel", "cacador-ml.yml": "Caçador ML"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = { get: k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
@@ -238,6 +246,12 @@ function semPermissao(e) {
   $("permAviso").classList.remove("hide"); return true;
 }
 
+async function carregarAgenda() {
+  try { const a = JSON.parse((await arquivo("dados/agenda.json")).text || "{}");
+    const f = iso => iso ? new Date(iso).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "ainda não";
+    $("agendaInfo").textContent = "Última rodada do robô: " + f(a.ultima_rodada) + ". Última busca de ofertas: " + f(a.ofertas) + ".";
+  } catch (e) { /* arquivo ainda não existe */ }
+}
 let insc = null;
 async function carregarInscritos() {
   try { insc = JSON.parse((await arquivo("dados/inscritos.json")).text || "{}"); }
@@ -275,6 +289,9 @@ async function carregarCfg() {
   desenharChips();
   $("cDesc").value = pega(/^(desconto_minimo:)([^#\n]*)/m); $("cNota").value = pega(/^(nota_minima:)([^#\n]*)/m);
   $("cVend").value = pega(/^(vendas_minimas:)([^#\n]*)/m); $("cQtd").value = pega(/^(ofertas_por_rodada:)([^#\n]*)/m);
+  $("cInt").value = pega(/^(  intervalo_minutos:)([^#\n]*)/m) || "120";
+  $("cIni").value = pega(/^(  horario_inicio:)([^#\n]*)/m); $("cFim").value = pega(/^(  horario_fim:)([^#\n]*)/m);
+  $("cMlH").value = pega(/^(  intervalo_horas:)([^#\n]*)/m);
   $("cMl").value = pega(/^(  desconto_minimo:)([^#\n]*)/m); $("cMlQ").value = pega(/^(  sugestoes_por_rodada:)([^#\n]*)/m);
 }
 let palavras = [], palTimer = null;
@@ -307,6 +324,9 @@ async function salvarCfg(btn, soPalavras) {
   const num = (re, v) => { if (v !== "" && !isNaN(v)) t = t.replace(re, (m, a, b) => a + " " + Number(v) + (b.match(/\s+$/) ? b.match(/\s+$/)[0] : "")); };
   num(/^(desconto_minimo:)([^#\n]*)/m, $("cDesc").value); num(/^(nota_minima:)([^#\n]*)/m, $("cNota").value);
   num(/^(vendas_minimas:)([^#\n]*)/m, $("cVend").value); num(/^(ofertas_por_rodada:)([^#\n]*)/m, $("cQtd").value);
+  num(/^(  intervalo_minutos:)([^#\n]*)/m, $("cInt").value);
+  num(/^(  horario_inicio:)([^#\n]*)/m, $("cIni").value); num(/^(  horario_fim:)([^#\n]*)/m, $("cFim").value);
+  num(/^(  intervalo_horas:)([^#\n]*)/m, $("cMlH").value);
   num(/^(  desconto_minimo:)([^#\n]*)/m, $("cMl").value); num(/^(  sugestoes_por_rodada:)([^#\n]*)/m, $("cMlQ").value);
   if (t === cfgText) { desenharChips(); return soPalavras ? null : toast("Nada mudou."); }
   btn.disabled = true;
@@ -350,7 +370,7 @@ $("salvarTok").addEventListener("click", () => { $("permAviso").classList.add("h
   store.set("painel_canal", $("canalIn").value.trim()); canal(); $("tok").value = "";
   $("setup").classList.add("hide"); iniciar(); });
 
-function iniciar() { if (!token) return showSetup(); carregarEstado(); carregarRuns(); carregarRuns._posts = Date.now(); carregarInscritos(); carregarCfg(); }
+function iniciar() { if (!token) return showSetup(); carregarEstado(); carregarRuns(); carregarRuns._posts = Date.now(); carregarInscritos(); carregarAgenda(); carregarCfg(); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && token) { carregarInscritos(); carregarRuns(); } });
 canal(); iniciar();
 }
