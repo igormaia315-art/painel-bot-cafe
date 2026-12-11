@@ -51,16 +51,16 @@ textarea{min-height:190px;resize:vertical}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:600}td.n{text-align:right;white-space:nowrap}
 .runs li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;list-style:none}
-.runs{margin:0;padding:0}.runs .when{color:var(--muted);margin-left:auto;white-space:nowrap}
+.runs{margin:0;padding:0 6px 0 0;max-height:330px;overflow-y:auto;scrollbar-gutter:stable}.runs .when{color:var(--muted);margin-left:auto;white-space:nowrap}
 .st{font-size:13px;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--bg)}
-.st.ok{background:#2f8f5b22;color:var(--ok)}.st.bad{background:#c8372d22;color:var(--cherry)}.st.run{background:#c98a1222;color:var(--warn)}
+.st.ok{background:#2f8f5b22;color:var(--ok)}.st.bad{background:#c8372d22;color:var(--cherry)}.st.run{background:#c98a1222;color:var(--warn)}.st.skip{opacity:.7}
 .muted{color:var(--muted);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 4px 4px 14px;font-size:15px}
 .chip button{min-height:34px;width:34px;padding:0;border:0;border-radius:50%;background:transparent;font-size:20px;line-height:1;color:var(--muted)}
 .chip button:hover{background:var(--cherry);color:#fff}
 .addrow{display:flex;gap:8px}
-.insc{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}@media(min-width:700px){.insc{grid-template-columns:220px minmax(0,1fr);align-items:center}}
+.insc{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .insc b{display:block;font:700 clamp(44px,8vw,64px) Outfit,sans-serif;line-height:1}
 .fig{position:relative;min-height:150px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}.addrow input{flex:1}.hide{display:none!important}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--roast);color:var(--crema);padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px #0005;max-width:92vw;z-index:9}
@@ -126,9 +126,10 @@ a{color:var(--cherry)}
   <section class="card">
     <h2>Execuções</h2>
     <ul class="runs" id="runs"><li class="muted">Carregando…</li></ul>
+    <p class="muted">"Pulada" = você pediu de novo enquanto outra igual ainda rodava; o robô fica só com a mais nova. Não é erro.</p>
   </section>
 
-  <section class="card wide" id="inscritosCard">
+  <section class="card" id="inscritosCard">
     <h2>Inscritos no canal</h2>
     <div class="insc">
       <div><b id="iTotal">–</b><span class="muted" id="iVar"></span></div>
@@ -216,11 +217,13 @@ async function disparar(wf, inputs, btn) {
 
 async function carregarRuns() {
   try {
-    const j = await gh("/actions/runs?per_page=12");
+    const j = await gh("/actions/runs?per_page=30");
     const rodando = j.workflow_runs.some(r => r.status !== "completed");
     $("runs").innerHTML = j.workflow_runs.map(r => {
       const nome = WF[r.path?.split("/").pop()] || r.name;
-      const st = r.status !== "completed" ? ["run", "rodando…"] : r.conclusion === "success" ? ["ok", "ok"] : ["bad", "falhou"];
+      const st = r.status !== "completed" ? ["run", r.status === "queued" ? "na fila" : "rodando…"]
+        : r.conclusion === "success" ? ["ok", "ok"]
+        : r.conclusion === "cancelled" ? ["skip", "pulada"] : ["bad", "falhou"];
       const como = r.event === "schedule" ? "automático" : "manual";
       return `<li><span class="st ${st[0]}">${st[1]}</span><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(nome)}</a><span class="muted">${como}</span><span class="when">${esc(quando(r.created_at))}</span></li>`;
     }).join("") || '<li class="muted">Nenhuma execução ainda.</li>';
