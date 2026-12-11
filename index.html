@@ -79,6 +79,18 @@ a{color:var(--cherry)}
 </div></header>
 
 <main>
+  <section class="card wide hide" id="permAviso" style="border-color:var(--cherry)">
+    <h2>A chave do painel está sem a permissão "Contents"</h2>
+    <p>Os botões funcionam, mas o painel não consegue ler os inscritos nem as palavras-chave. Crie uma chave nova com as duas permissões e cole em "Trocar chave" (lá embaixo):</p>
+    <ol>
+      <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+      <li>Nome: <b>painel2</b> · Expiração: <b>366 days</b></li>
+      <li>Repository access: <b>Only select repositories</b> → <b>bot-cafe</b></li>
+      <li>Clique em <b>Add permissions</b> e marque <b>Actions</b> e <b>Contents</b>. Depois mude as duas para <b>Read and write</b>.</li>
+      <li><b>Generate token</b>, copie e cole aqui no painel em "Trocar chave".</li>
+    </ol>
+  </section>
+
   <section class="card wide hide" id="setup">
     <h2>Conectar o painel ao robô</h2>
     <p class="muted">Cole a chave do painel (começa com <code>github_pat_</code>). Ela fica salva só neste navegador. Faça isso uma vez em cada aparelho.</p>
@@ -110,18 +122,6 @@ a{color:var(--cherry)}
     <p class="muted">Na Amazon a arte sai sem foto por aqui. Para a arte completa, mande a foto com o link pelo Telegram.</p>
   </section>
 
-  <section class="card">
-    <div class="row" style="margin:0 0 10px;justify-content:space-between;align-items:center"><h2 style="margin:0">Números</h2>
-      <span><span class="muted" id="atual"></span> <button type="button" id="atualizar">Atualizar</button></span></div>
-    <div class="kpis">
-      <div class="kpi"><b id="k1">–</b><span>hoje</span></div>
-      <div class="kpi"><b id="k7">–</b><span>7 dias</span></div>
-      <div class="kpi"><b id="k30">–</b><span>30 dias</span></div>
-    </div>
-    <div class="bars" id="lojas"></div>
-    <div class="days" id="dias" aria-label="Posts por dia nos últimos 14 dias"></div>
-    <div class="dlab"><span id="d0"></span><span>posts por dia, últimos 14 dias</span><span>hoje</span></div>
-  </section>
 
   <section class="card">
     <h2>Execuções</h2>
@@ -225,34 +225,20 @@ async function carregarRuns() {
       return `<li><span class="st ${st[0]}">${st[1]}</span><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(nome)}</a><span class="muted">${como}</span><span class="when">${esc(quando(r.created_at))}</span></li>`;
     }).join("") || '<li class="muted">Nenhuma execução ainda.</li>';
     clearTimeout(carregarRuns._t); carregarRuns._t = setTimeout(carregarRuns, rodando ? 10000 : 60000);
-    if ((!rodando && carregarRuns._estava) || Date.now() - (carregarRuns._posts || 0) > 120000) { carregarRuns._posts = Date.now(); carregarPosts(); carregarInscritos(); }
+    if ((!rodando && carregarRuns._estava) || Date.now() - (carregarRuns._posts || 0) > 120000) { carregarRuns._posts = Date.now(); carregarInscritos(); }
     carregarRuns._estava = rodando;
   } catch (e) { if (e.message !== "401") $("runs").innerHTML = `<li class="muted">Não consegui ler: ${esc(e.message)}</li>`; }
 }
 
-async function carregarPosts() {
-  let itens = [];
-  try { itens = JSON.parse((await arquivo("dados/historico.json")).text || "[]"); }
-  catch (e) { if (e.message !== "401") toast("Não consegui ler o histórico: " + e.message + ". Confira se a chave do painel tem a permissão Contents.", 8000); return; }
-  $("atual").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
-  itens.sort((a, b) => b.data.localeCompare(a.data));
-  const agora = Date.now(), hojeIni = new Date(); hojeIni.setHours(0, 0, 0, 0);
-  const desde = dias => itens.filter(i => agora - new Date(i.data) < dias * 864e5).length;
-  $("k1").textContent = itens.filter(i => new Date(i.data) >= hojeIni).length; $("k7").textContent = desde(7); $("k30").textContent = desde(30);
-  const lojas = {}; itens.filter(i => agora - new Date(i.data) < 30 * 864e5).forEach(i => lojas[i.loja] = (lojas[i.loja] || 0) + 1);
-  const max = Math.max(1, ...Object.values(lojas));
-  $("lojas").innerHTML = Object.entries(lojas).sort((a, b) => b[1] - a[1]).map(([l, n]) =>
-    `<div class="bar"><span>${esc(l)}</span><i style="width:${(n / max * 100).toFixed(1)}%"></i><em>${n}</em></div>`).join("") || '<p class="muted">Ainda sem posts nos últimos 30 dias.</p>';
-  const dias = []; for (let d = 13; d >= 0; d--) { const ini = new Date(hojeIni); ini.setDate(ini.getDate() - d); const fim = new Date(ini); fim.setDate(fim.getDate() + 1);
-    dias.push({ ini, n: itens.filter(i => { const t = new Date(i.data); return t >= ini && t < fim; }).length }); }
-  const md = Math.max(1, ...dias.map(d => d.n));
-  $("dias").innerHTML = dias.map(d => `<div style="height:${(d.n / md * 100).toFixed(0)}%" title="${d.ini.toLocaleDateString("pt-BR")}: ${d.n} posts"></div>`).join("");
-  $("d0").textContent = dias[0].ini.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"});
+function semPermissao(e) {
+  if (!String(e.message).startsWith("403")) return false;
+  $("permAviso").classList.remove("hide"); return true;
 }
 
 let insc = null;
 async function carregarInscritos() {
-  try { insc = JSON.parse((await arquivo("dados/inscritos.json")).text || "{}"); } catch (e) { return; }
+  try { insc = JSON.parse((await arquivo("dados/inscritos.json")).text || "{}"); }
+  catch (e) { semPermissao(e); $("iAtual").textContent = "Não consegui ler o número de inscritos."; return; }
   if (!insc.total && insc.total !== 0) { $("iTotal").textContent = "–"; $("iAtual").textContent = "Ainda sem contagem. Ela aparece depois da próxima leitura de mensagens (a cada 30 min)."; return; }
   $("iTotal").textContent = Number(insc.total).toLocaleString("pt-BR");
   const dias = Object.entries(insc.por_dia || {}).sort();
@@ -279,7 +265,8 @@ const roInsc = new ResizeObserver(desenharInsc); roInsc.observe($("iSvg"));
 
 const pega = (re) => { const m = cfgText.match(re); return m ? m[2].trim() : ""; };
 async function carregarCfg() {
-  try { const a = await arquivo("config.yaml"); cfgText = a.text; cfgSha = a.sha; } catch (e) { return; }
+  try { const a = await arquivo("config.yaml"); cfgText = a.text; cfgSha = a.sha; }
+  catch (e) { semPermissao(e); $("chips").innerHTML = '<span class="muted">Não consegui ler as palavras-chave.</span>'; return; }
   const bloco = cfgText.match(/^palavras_chave:\n((?:[ \t]+-.*\n?)+)/m);
   palavras = bloco ? bloco[1].split("\n").map(l => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean) : [];
   desenharChips();
@@ -353,15 +340,15 @@ $("formOferta").addEventListener("submit", e => { e.preventDefault();
 $("salvarCfg").addEventListener("click", e => salvarCfg(e.currentTarget));
 $("pausar").addEventListener("click", e => alternar(false, e.currentTarget));
 $("retomar").addEventListener("click", e => alternar(true, e.currentTarget));
-$("atualizar").addEventListener("click", () => { carregarPosts(); carregarInscritos(); carregarRuns(); carregarEstado(); });
+
 $("trocarTok").addEventListener("click", () => showSetup());
-$("salvarTok").addEventListener("click", () => {
+$("salvarTok").addEventListener("click", () => { $("permAviso").classList.add("hide");
   const t = $("tok").value.trim(); if (t) { token = t; store.set("painel_token", t); }
   store.set("painel_canal", $("canalIn").value.trim()); canal(); $("tok").value = "";
   $("setup").classList.add("hide"); iniciar(); });
 
-function iniciar() { if (!token) return showSetup(); carregarEstado(); carregarRuns(); carregarRuns._posts = Date.now(); carregarPosts(); carregarInscritos(); carregarCfg(); }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && token) { carregarPosts(); carregarInscritos(); carregarRuns(); } });
+function iniciar() { if (!token) return showSetup(); carregarEstado(); carregarRuns(); carregarRuns._posts = Date.now(); carregarInscritos(); carregarCfg(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && token) { carregarInscritos(); carregarRuns(); } });
 canal(); iniciar();
 }
 </script>
