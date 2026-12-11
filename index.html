@@ -59,7 +59,10 @@ th{color:var(--muted);font-weight:600}td.n{text-align:right;white-space:nowrap}
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 4px 4px 14px;font-size:15px}
 .chip button{min-height:34px;width:34px;padding:0;border:0;border-radius:50%;background:transparent;font-size:20px;line-height:1;color:var(--muted)}
 .chip button:hover{background:var(--cherry);color:#fff}
-.addrow{display:flex;gap:8px}.addrow input{flex:1}.hide{display:none!important}
+.addrow{display:flex;gap:8px}
+.insc{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}@media(min-width:700px){.insc{grid-template-columns:220px minmax(0,1fr);align-items:center}}
+.insc b{display:block;font:700 clamp(44px,8vw,64px) Outfit,sans-serif;line-height:1}
+.fig{position:relative;min-height:150px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}.addrow input{flex:1}.hide{display:none!important}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--roast);color:var(--crema);padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px #0005;max-width:92vw;z-index:9}
 a{color:var(--cherry)}
 @media(max-width:600px){.kpis{grid-template-columns:1fr 1fr 1fr}.kpi{padding:10px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td.n{text-align:left}.runs .muted{display:none}}
@@ -125,10 +128,13 @@ a{color:var(--cherry)}
     <ul class="runs" id="runs"><li class="muted">Carregando…</li></ul>
   </section>
 
-  <section class="card wide">
-    <h2>Últimos posts</h2>
-    <table class="stack"><thead><tr><th>Quando</th><th>Produto</th><th>Loja</th><th>Preço</th><th>Origem</th></tr></thead>
-    <tbody id="posts"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table>
+  <section class="card wide" id="inscritosCard">
+    <h2>Inscritos no canal</h2>
+    <div class="insc">
+      <div><b id="iTotal">–</b><span class="muted" id="iVar"></span></div>
+      <div class="fig" id="iFig"><svg id="iSvg" aria-label="Inscritos por dia"></svg></div>
+    </div>
+    <p class="muted" id="iAtual">O número é atualizado a cada 30 minutos, das 7h às 23h.</p>
   </section>
 
   <section class="card wide" id="palavras">
@@ -219,7 +225,7 @@ async function carregarRuns() {
       return `<li><span class="st ${st[0]}">${st[1]}</span><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(nome)}</a><span class="muted">${como}</span><span class="when">${esc(quando(r.created_at))}</span></li>`;
     }).join("") || '<li class="muted">Nenhuma execução ainda.</li>';
     clearTimeout(carregarRuns._t); carregarRuns._t = setTimeout(carregarRuns, rodando ? 10000 : 60000);
-    if ((!rodando && carregarRuns._estava) || Date.now() - (carregarRuns._posts || 0) > 120000) { carregarRuns._posts = Date.now(); carregarPosts(); }
+    if ((!rodando && carregarRuns._estava) || Date.now() - (carregarRuns._posts || 0) > 120000) { carregarRuns._posts = Date.now(); carregarPosts(); carregarInscritos(); }
     carregarRuns._estava = rodando;
   } catch (e) { if (e.message !== "401") $("runs").innerHTML = `<li class="muted">Não consegui ler: ${esc(e.message)}</li>`; }
 }
@@ -227,7 +233,7 @@ async function carregarRuns() {
 async function carregarPosts() {
   let itens = [];
   try { itens = JSON.parse((await arquivo("dados/historico.json")).text || "[]"); }
-  catch (e) { if (e.message !== "401") $("posts").innerHTML = `<tr><td colspan="5" class="muted">Não consegui ler o histórico: ${esc(e.message)}. Confira se a chave do painel tem a permissão "Contents".</td></tr>`; return; }
+  catch (e) { if (e.message !== "401") toast("Não consegui ler o histórico: " + e.message + ". Confira se a chave do painel tem a permissão Contents.", 8000); return; }
   $("atual").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
   itens.sort((a, b) => b.data.localeCompare(a.data));
   const agora = Date.now(), hojeIni = new Date(); hojeIni.setHours(0, 0, 0, 0);
@@ -242,12 +248,34 @@ async function carregarPosts() {
   const md = Math.max(1, ...dias.map(d => d.n));
   $("dias").innerHTML = dias.map(d => `<div style="height:${(d.n / md * 100).toFixed(0)}%" title="${d.ini.toLocaleDateString("pt-BR")}: ${d.n} posts"></div>`).join("");
   $("d0").textContent = dias[0].ini.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"});
-  const origem = {automatico: "automático", telegram: "Telegram", painel: "painel"};
-  $("posts").innerHTML = itens.slice(0, 25).map(i => {
-    const link = /^https:\/\//.test(i.link) ? `<a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.nome || i.link)}</a>` : esc(i.nome);
-    return `<tr><td>${esc(quando(i.data))}</td><td>${link}</td><td>${esc(i.loja)}</td><td class="n">${esc(brl(i.preco))}</td><td>${esc(origem[i.origem] || i.origem)}</td></tr>`;
-  }).join("") || '<tr><td colspan="5" class="muted">Nenhum post registrado ainda. Os próximos aparecem aqui.</td></tr>';
 }
+
+let insc = null;
+async function carregarInscritos() {
+  try { insc = JSON.parse((await arquivo("dados/inscritos.json")).text || "{}"); } catch (e) { return; }
+  if (!insc.total && insc.total !== 0) { $("iTotal").textContent = "–"; $("iAtual").textContent = "Ainda sem contagem. Ela aparece depois da próxima leitura de mensagens (a cada 30 min)."; return; }
+  $("iTotal").textContent = Number(insc.total).toLocaleString("pt-BR");
+  const dias = Object.entries(insc.por_dia || {}).sort();
+  const ref = new Date(); ref.setDate(ref.getDate() - 7); const refIso = ref.toISOString().slice(0, 10);
+  const antes = dias.filter(([d]) => d <= refIso).pop() || dias[0];
+  const dif = antes ? insc.total - antes[1] : 0;
+  $("iVar").textContent = dias.length > 1 ? (dif >= 0 ? "+" : "") + dif + " desde " + antes[0].slice(8, 10) + "/" + antes[0].slice(5, 7) : "";
+  $("iAtual").textContent = "Atualizado em " + new Date(insc.atualizado).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + ". O número é atualizado a cada 30 minutos, das 7h às 23h.";
+  desenharInsc();
+}
+function desenharInsc() {
+  const s = $("iSvg"), W = s.clientWidth, H = s.clientHeight; if (!insc || !W) return;
+  const dias = Object.entries(insc.por_dia || {}).sort().slice(-30);
+  if (dias.length < 2) { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">O gráfico aparece a partir do 2º dia</text>`; return; }
+  const vals = dias.map(d => d[1]), mn = Math.min(...vals), mx = Math.max(...vals), pad = 22;
+  const x = i => pad + i * (W - 2 * pad) / (dias.length - 1), y = v => H - pad - (mx === mn ? 0.5 : (v - mn) / (mx - mn)) * (H - 2 * pad);
+  const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  s.innerHTML = `<polyline points="${pts}" fill="none" stroke="var(--cherry)" stroke-width="3" stroke-linejoin="round"/>` +
+    `<circle cx="${x(vals.length - 1)}" cy="${y(vals.at(-1))}" r="5" fill="var(--cherry)"/>` +
+    `<text x="${pad}" y="${H - 4}" font-size="12" fill="currentColor" opacity=".6">${esc(dias[0][0].slice(8, 10) + "/" + dias[0][0].slice(5, 7))}</text>` +
+    `<text x="${W - pad}" y="${H - 4}" font-size="12" fill="currentColor" opacity=".6" text-anchor="end">hoje</text>`;
+}
+const roInsc = new ResizeObserver(desenharInsc); roInsc.observe($("iSvg"));
 
 const pega = (re) => { const m = cfgText.match(re); return m ? m[2].trim() : ""; };
 async function carregarCfg() {
@@ -325,15 +353,15 @@ $("formOferta").addEventListener("submit", e => { e.preventDefault();
 $("salvarCfg").addEventListener("click", e => salvarCfg(e.currentTarget));
 $("pausar").addEventListener("click", e => alternar(false, e.currentTarget));
 $("retomar").addEventListener("click", e => alternar(true, e.currentTarget));
-$("atualizar").addEventListener("click", () => { carregarPosts(); carregarRuns(); carregarEstado(); });
+$("atualizar").addEventListener("click", () => { carregarPosts(); carregarInscritos(); carregarRuns(); carregarEstado(); });
 $("trocarTok").addEventListener("click", () => showSetup());
 $("salvarTok").addEventListener("click", () => {
   const t = $("tok").value.trim(); if (t) { token = t; store.set("painel_token", t); }
   store.set("painel_canal", $("canalIn").value.trim()); canal(); $("tok").value = "";
   $("setup").classList.add("hide"); iniciar(); });
 
-function iniciar() { if (!token) return showSetup(); carregarEstado(); carregarRuns(); carregarRuns._posts = Date.now(); carregarPosts(); carregarCfg(); }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && token) { carregarPosts(); carregarRuns(); } });
+function iniciar() { if (!token) return showSetup(); carregarEstado(); carregarRuns(); carregarRuns._posts = Date.now(); carregarPosts(); carregarInscritos(); carregarCfg(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && token) { carregarPosts(); carregarInscritos(); carregarRuns(); } });
 canal(); iniciar();
 }
 </script>
