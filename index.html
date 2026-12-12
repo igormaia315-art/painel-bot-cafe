@@ -104,6 +104,7 @@ a{color:var(--cherry)}
     <div class="acts">
       <button class="big primary" data-wf="ofertas.yml" data-modo="postar">Buscar e postar agora<small>busca automática na Shopee e Amazon</small></button>
       <button class="big" data-wf="ofertas.yml" data-modo="simular">Simular<small>mostra sem postar</small></button>
+      <button class="big" data-wf="pesquisa.yml">Pesquisar mais vendidos<small>relatório no seu privado</small></button>
       <button class="big" data-wf="cacador-ml.yml">Caçar no Mercado Livre<small>precisa do app do ML</small></button>
       <button class="big" data-wf="links.yml">Ler mensagens do Telegram<small>posta links que você mandou</small></button>
       <button class="big" data-wf="ofertas.yml" data-modo="teste">Mensagem de teste<small>um "oi" no canal</small></button>
@@ -189,7 +190,7 @@ a{color:var(--cherry)}
 <script>
 {
 const REPO = "igormaia315-art/bot-cafe", API = "https://api.github.com/repos/" + REPO;
-const WF = {"robo.yml": "Rodada do robô", "ofertas.yml": "Ofertas (botão)", "links.yml": "Links / painel", "cacador-ml.yml": "Caçador ML"};
+const WF = {"robo.yml": "Rodada do robô", "ofertas.yml": "Ofertas (botão)", "links.yml": "Links / painel", "cacador-ml.yml": "Caçador ML", "pesquisa.yml": "Pesquisa semanal"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = { get: k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
