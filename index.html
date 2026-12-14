@@ -39,6 +39,7 @@ input,textarea,select{width:100%;font:16px Inter,sans-serif;padding:11px 12px;bo
 textarea{min-height:190px;resize:vertical}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .grid2{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.plat{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}.plat h3{margin:0;font:700 16px Outfit,sans-serif}.plat p{margin:4px 0 0;font-size:14px}.plat-dica{margin:18px 0 0}
 .kpis{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .kpi{background:var(--bg);border-radius:14px;padding:14px}.kpi b{display:block;font:700 clamp(26px,5vw,38px) Outfit,sans-serif}.kpi span{color:var(--muted);font-size:14px}
 .bars{margin-top:16px;display:grid;gap:8px}.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px}
@@ -102,7 +103,7 @@ a{color:var(--cherry)}
   <section class="card">
     <h2>Ações</h2>
     <div class="acts">
-      <button class="big primary" data-wf="ofertas.yml" data-modo="postar">Buscar e postar agora<small>busca automática na Shopee e Amazon</small></button>
+      <button class="big primary" data-wf="ofertas.yml" data-modo="postar">Buscar e postar agora<small>busca automática nas lojas</small></button>
       <button class="big" data-wf="ofertas.yml" data-modo="simular">Simular<small>mostra sem postar</small></button>
       <button class="big" data-wf="robo.yml" data-pesquisa="sim">Pesquisar mais vendidos<small>relatório no seu privado</small></button>
       <button class="big" data-wf="cacador-ml.yml">Caçar no Mercado Livre<small>precisa do app do ML</small></button>
@@ -163,11 +164,22 @@ a{color:var(--cherry)}
       <div><label for="cDesc">Desconto mínimo (%)</label><input id="cDesc" type="number" min="0" max="90"></div>
       <div><label for="cNota">Nota mínima (0 a 5)</label><input id="cNota" type="number" min="0" max="5" step="0.1"></div>
       <div><label for="cVend">Vendas mínimas</label><input id="cVend" type="number" min="0"></div>
-      <div><label for="cQtd">Ofertas por rodada</label><input id="cQtd" type="number" min="1" max="10"></div>
-      <div><label for="cMl">Desconto mínimo no ML (%)</label><input id="cMl" type="number" min="0" max="90"></div>
-      <div><label for="cMlQ">Sugestões do ML por rodada</label><input id="cMlQ" type="number" min="1" max="10"></div>
-      <div><label for="cMlH">Caçador do ML a cada (horas)</label><input id="cMlH" type="number" min="1" max="12"></div>
     </div>
+    <p class="muted plat-dica">Quantos anúncios de cada plataforma o robô posta em cada rodada. Use 0 para não postar daquela loja.</p>
+    <div class="plat"><h3>Shopee</h3>
+      <div class="grid2"><div><label for="qShopee">Anúncios por rodada</label><input id="qShopee" type="number" min="0" max="50"></div></div></div>
+    <div class="plat"><h3>Mercado Livre</h3>
+      <p class="muted">O ML não gera link de afiliado sozinho: o robô manda as sugestões no seu privado e posta quando você devolve o link.</p>
+      <div class="grid2">
+        <div><label for="cMlQ">Sugestões por rodada</label><input id="cMlQ" type="number" min="1" max="20"></div>
+        <div><label for="cMl">Desconto mínimo (%)</label><input id="cMl" type="number" min="0" max="90"></div>
+        <div><label for="cMlH">Procurar a cada (horas)</label><input id="cMlH" type="number" min="1" max="12"></div>
+      </div></div>
+    <div class="plat"><h3>Amazon</h3>
+      <div class="grid2"><div><label for="qAmazon">Anúncios por rodada</label><input id="qAmazon" type="number" min="0" max="50"></div></div></div>
+    <div class="plat"><h3>AliExpress</h3>
+      <div class="grid2"><div><label for="qAli">Anúncios por rodada</label><input id="qAli" type="number" min="0" max="50"></div></div></div>
+    <p class="muted">Plataforma sem chave cadastrada é só pulada, sem erro.</p>
     <div class="row"><button class="primary" id="salvarCfg">Salvar configurações</button></div>
   </section>
 
@@ -289,7 +301,8 @@ async function carregarCfg() {
   palavras = bloco ? bloco[1].split("\n").map(l => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean) : [];
   desenharChips();
   $("cDesc").value = pega(/^(desconto_minimo:)([^#\n]*)/m); $("cNota").value = pega(/^(nota_minima:)([^#\n]*)/m);
-  $("cVend").value = pega(/^(vendas_minimas:)([^#\n]*)/m); $("cQtd").value = pega(/^(ofertas_por_rodada:)([^#\n]*)/m);
+  $("cVend").value = pega(/^(vendas_minimas:)([^#\n]*)/m);
+  $("qShopee").value = pega(/^(  shopee:)([^#\n]*)/m); $("qAmazon").value = pega(/^(  amazon:)([^#\n]*)/m); $("qAli").value = pega(/^(  aliexpress:)([^#\n]*)/m);
   $("cInt").value = pega(/^(  intervalo_minutos:)([^#\n]*)/m) || "120";
   $("cIni").value = pega(/^(  horario_inicio:)([^#\n]*)/m); $("cFim").value = pega(/^(  horario_fim:)([^#\n]*)/m);
   $("cMlH").value = pega(/^(  intervalo_horas:)([^#\n]*)/m);
@@ -324,7 +337,8 @@ async function salvarCfg(btn, soPalavras) {
   t = t.replace(/^palavras_chave:\n((?:[ \t]+-.*\n?)+)/m, "palavras_chave:\n" + pal.map(p => "  - " + p).join("\n") + "\n");
   const num = (re, v) => { if (v !== "" && !isNaN(v)) t = t.replace(re, (m, a, b) => a + " " + Number(v) + (b.match(/\s+$/) ? b.match(/\s+$/)[0] : "")); };
   num(/^(desconto_minimo:)([^#\n]*)/m, $("cDesc").value); num(/^(nota_minima:)([^#\n]*)/m, $("cNota").value);
-  num(/^(vendas_minimas:)([^#\n]*)/m, $("cVend").value); num(/^(ofertas_por_rodada:)([^#\n]*)/m, $("cQtd").value);
+  num(/^(vendas_minimas:)([^#\n]*)/m, $("cVend").value);
+  num(/^(  shopee:)([^#\n]*)/m, $("qShopee").value); num(/^(  amazon:)([^#\n]*)/m, $("qAmazon").value); num(/^(  aliexpress:)([^#\n]*)/m, $("qAli").value);
   num(/^(  intervalo_minutos:)([^#\n]*)/m, $("cInt").value);
   num(/^(  horario_inicio:)([^#\n]*)/m, $("cIni").value); num(/^(  horario_fim:)([^#\n]*)/m, $("cFim").value);
   num(/^(  intervalo_horas:)([^#\n]*)/m, $("cMlH").value);
