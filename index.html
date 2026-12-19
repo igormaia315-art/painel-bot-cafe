@@ -107,6 +107,7 @@ a{color:var(--cherry)}
       <button class="big" data-wf="ofertas.yml" data-modo="simular">Simular<small>mostra sem postar</small></button>
       <button class="big" data-wf="robo.yml" data-pesquisa="sim">Pesquisar mais vendidos<small>relatório no seu privado</small></button>
       <button class="big" data-wf="cacador-ml.yml">Caçar no Mercado Livre<small>precisa do app do ML</small></button>
+      <a class="big btn" id="conectarML" href="https://auth.mercadolivre.com.br/authorization?response_type=code&amp;client_id=6454254184417024&amp;redirect_uri=https%3A%2F%2Figormaia315-art.github.io%2Fpainel-bot-cafe%2F">Conectar Mercado Livre<small>autorizar o robô a pesquisar como você</small></a>
       <button class="big" data-wf="links.yml">Ler mensagens do Telegram<small>posta links que você mandou</small></button>
       <button class="big" data-wf="ofertas.yml" data-modo="teste">Mensagem de teste<small>um "oi" no canal</small></button>
     </div>
@@ -388,6 +389,15 @@ $("salvarTok").addEventListener("click", () => { $("permAviso").classList.add("h
 function iniciar() { if (!token) return showSetup(); carregarEstado(); carregarRuns(); carregarRuns._posts = Date.now(); carregarInscritos(); carregarAgenda(); carregarCfg(); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && token) { carregarInscritos(); carregarRuns(); } });
 canal(); iniciar();
+
+// Volta do "Autorizar" do Mercado Livre: o ML manda ?code=TG-... para esta página.
+// O código vale 10 minutos e só funciona com a chave secreta, que fica no cofre do GitHub.
+const codigoML = new URLSearchParams(location.search).get("code");
+if (codigoML) {
+  history.replaceState(null, "", location.pathname);
+  if (!token) toast("Conecte o painel primeiro e depois clique de novo em \"Conectar Mercado Livre\".", 8000);
+  else disparar("cacador-ml.yml", {codigo: codigoML});  // o robô testa a pesquisa e avisa no Telegram
+}
 }
 </script>
 </body>
