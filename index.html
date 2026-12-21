@@ -133,17 +133,17 @@ a{color:var(--cherry)}
       <div><b id="iTotal">–</b><span class="muted" id="iVar"></span></div>
       <div class="fig" id="iFig"><svg id="iSvg" aria-label="Inscritos por dia"></svg></div>
     </div>
-    <p class="muted" id="iAtual">O número é atualizado a cada 30 minutos, das 7h às 23h.</p>
+    <p class="muted" id="iAtual">O número é atualizado mais ou menos a cada hora, das 7h às 23h.</p>
   </section>
   <section class="card">
     <h2>Execuções</h2>
     <ul class="runs" id="runs"><li class="muted">Carregando…</li></ul>
-    <p class="muted">"Pulada" = você pediu de novo enquanto outra igual ainda rodava; o robô fica só com a mais nova. Não é erro.</p>
+    <p class="muted">"Na fila" = está esperando a rodada anterior terminar. "Pulada" = foi cancelada antes de rodar. Não é erro.</p>
   </section>
 
   <section class="card wide" id="palavras">
     <h2>Palavras-chave da busca</h2>
-    <p class="muted">O robô pesquisa cada palavra abaixo na Shopee, na Amazon e no Mercado Livre. Adicione ou remova à vontade: salva sozinho e vale a partir da próxima rodada.</p>
+    <p class="muted">O robô reveza as palavras abaixo, 10 buscas por rodada, na Shopee e nas outras lojas ligadas. Adicione ou remova à vontade: salva sozinho e vale a partir da próxima rodada.</p>
     <form class="addrow" id="formPal">
       <label for="novaPal" class="hide">Nova palavra-chave</label>
       <input id="novaPal" maxlength="60" placeholder="ex.: moedor de cafe manual" autocomplete="off">
@@ -157,7 +157,7 @@ a{color:var(--cherry)}
     <h2>Configurações da busca automática</h2>
     <div class="grid2">
       <div><label for="cInt">Buscar e postar a cada</label>
-        <select id="cInt"><option value="30">30 minutos</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div>
+        <select id="cInt"><option value="30">30 a 60 min</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div>
       <div><label for="cIni">Começar às (hora)</label><input id="cIni" type="number" min="0" max="23"></div>
       <div><label for="cFim">Última busca às (hora)</label><input id="cFim" type="number" min="0" max="23"></div>
     </div>
@@ -186,7 +186,7 @@ a{color:var(--cherry)}
 
   <section class="card">
     <h2>Robô</h2>
-    <p class="muted">O robô acorda a cada 30 minutos, das 7h às 23h: lê suas mensagens do Telegram, atualiza os inscritos e, quando chega a hora (definida em "Configurações"), busca e posta ofertas.</p>
+    <p class="muted">O robô acorda mais ou menos a cada hora, das 7h às 23h (o GitHub atrasa um pouco): lê suas mensagens do Telegram, atualiza os inscritos e, quando chega a hora (definida em "Configurações"), busca e posta ofertas.</p>
     <p class="muted" id="agendaInfo"></p>
     <div class="row">
       <button id="pausar">Pausar robô</button>
@@ -270,14 +270,14 @@ let insc = null;
 async function carregarInscritos() {
   try { insc = JSON.parse((await arquivo("dados/inscritos.json")).text || "{}"); }
   catch (e) { semPermissao(e); $("iAtual").textContent = "Não consegui ler o número de inscritos."; return; }
-  if (!insc.total && insc.total !== 0) { $("iTotal").textContent = "–"; $("iAtual").textContent = "Ainda sem contagem. Ela aparece depois da próxima leitura de mensagens (a cada 30 min)."; return; }
+  if (!insc.total && insc.total !== 0) { $("iTotal").textContent = "–"; $("iAtual").textContent = "Ainda sem contagem. Ela aparece depois da próxima leitura de mensagens (mais ou menos a cada hora)."; return; }
   $("iTotal").textContent = Number(insc.total).toLocaleString("pt-BR");
   const dias = Object.entries(insc.por_dia || {}).sort();
   const ref = new Date(); ref.setDate(ref.getDate() - 7); const refIso = ref.toISOString().slice(0, 10);
   const antes = dias.filter(([d]) => d <= refIso).pop() || dias[0];
   const dif = antes ? insc.total - antes[1] : 0;
   $("iVar").textContent = dias.length > 1 ? (dif >= 0 ? "+" : "") + dif + " desde " + antes[0].slice(8, 10) + "/" + antes[0].slice(5, 7) : "";
-  $("iAtual").textContent = "Atualizado em " + new Date(insc.atualizado).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + ". O número é atualizado a cada 30 minutos, das 7h às 23h.";
+  $("iAtual").textContent = "Atualizado em " + new Date(insc.atualizado).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + ". O número é atualizado mais ou menos a cada hora, das 7h às 23h.";
   desenharInsc();
 }
 function desenharInsc() {
@@ -299,7 +299,7 @@ async function carregarCfg() {
   try { const a = await arquivo("config.yaml"); cfgText = a.text; cfgSha = a.sha; }
   catch (e) { semPermissao(e); $("chips").innerHTML = '<span class="muted">Não consegui ler as palavras-chave.</span>'; return; }
   const bloco = cfgText.match(/^palavras_chave:\n((?:[ \t]+-.*\n?)+)/m);
-  palavras = bloco ? bloco[1].split("\n").map(l => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean) : [];
+  palavras = bloco ? bloco[1].split("\n").map(l => l.replace(/^\s*-\s*/, "").trim().replace(/^(["'])(.*)\1$/, "$2")).filter(Boolean) : [];
   desenharChips();
   $("cDesc").value = pega(/^(desconto_minimo:)([^#\n]*)/m); $("cNota").value = pega(/^(nota_minima:)([^#\n]*)/m);
   $("cVend").value = pega(/^(vendas_minimas:)([^#\n]*)/m);
@@ -310,7 +310,7 @@ async function carregarCfg() {
   $("cMl").value = pega(/^(  desconto_minimo:)([^#\n]*)/m); $("cMlQ").value = pega(/^(  sugestoes_por_rodada:)([^#\n]*)/m);
 }
 let palavras = [], palTimer = null;
-const limpaPal = s => s.trim().toLowerCase().replace(/["#:\[\]{}]/g, "").replace(/\s+/g, " ");
+const limpaPal = s => s.toLowerCase().replace(/["#:\[\]{}\\]/g, "").replace(/\s+/g, " ").trim().replace(/^[^\p{L}\p{N}]+/u, "");
 function desenharChips() {
   $("chips").innerHTML = palavras.map((p, i) =>
     `<span class="chip">${esc(p)}<button type="button" data-i="${i}" aria-label="Remover ${esc(p)}">×</button></span>`).join("")
@@ -335,7 +335,7 @@ async function salvarCfg(btn, soPalavras) {
   const pal = palavras.slice();
   if (!pal.length) return toast("Coloque pelo menos uma palavra.");
   let t = cfgText;
-  t = t.replace(/^palavras_chave:\n((?:[ \t]+-.*\n?)+)/m, "palavras_chave:\n" + pal.map(p => "  - " + p).join("\n") + "\n");
+  t = t.replace(/^palavras_chave:\n((?:[ \t]+-.*\n?)+)/m, () => "palavras_chave:\n" + pal.map(p => '  - "' + p + '"').join("\n") + "\n");  // entre aspas: assim "58" ou "não" não quebram o robô
   const num = (re, v) => { if (v !== "" && !isNaN(v)) t = t.replace(re, (m, a, b) => a + " " + Number(v) + (b.match(/\s+$/) ? b.match(/\s+$/)[0] : "")); };
   num(/^(desconto_minimo:)([^#\n]*)/m, $("cDesc").value); num(/^(nota_minima:)([^#\n]*)/m, $("cNota").value);
   num(/^(vendas_minimas:)([^#\n]*)/m, $("cVend").value);
